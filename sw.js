@@ -25,7 +25,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  if (event.request.url.includes('https://google.com') || event.request.url.includes('https://googleusercontent.com')) {
+    if (event.request.url.includes('script' + '.google.com') || event.request.url.includes('script' + '.googleusercontent.com')) {
+
     return;
   }
 
