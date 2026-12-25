@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>DBA Jurnal Keuangan</title>
+  <title>Jurnal Bisnisn</title>
   <meta name="theme-color" content="#1e3a8a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -52,7 +52,7 @@
 <div class="container">
   <div class="header">
     <div>
-      <h1>DBA Jurnal Keuangan</h1>
+      <h1>Jurnal Bisnis</h1>
       <div class="status-bar"><span id="netDot" class="dot"></span><span id="netText">Siap Offline</span></div>
     </div>
     <div style="display:flex;gap:6px;">
@@ -416,6 +416,82 @@
     const dynamicManifest = {
       name: "DBA Jurnal Keuangan",
       short_name: "DBA Jurnal",
+      start_url: location.href.split('?')[0],
+      display: "standalone",
+      background_color: "#0f172a",
+      theme_color: "#1e3a8a",
+      icons: [
+        { src: pngUrl, sizes: "192x192", type: "image/png" },
+        { src: pngUrl, sizes: "512x512", type: "image/png" }
+      ]
+    };
+    const linkEl = document.querySelector('link[rel="manifest"]');
+    if (linkEl) {
+      linkEl.href = URL.createObjectURL(new Blob([JSON.stringify(dynamicManifest)], { type: 'application/json' }));
+    }
+  })();
+</script>
+<script>
+  (function() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(0, 0, 512, 512);
+
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(256, 256, 215, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(256, 256, 138, 0, Math.PI * 2);
+    ctx.stroke();
+
+    function drawArcText(text, radius, startAngle, endAngle, bottom) {
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 31px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const step = (endAngle - startAngle) / (text.length - 1);
+      for (let i = 0; i < text.length; i++) {
+        const angle = startAngle + i * step;
+        ctx.save();
+        ctx.translate(256 + Math.cos(angle) * radius, 256 + Math.sin(angle) * radius);
+        ctx.rotate(bottom ? angle - Math.PI / 2 : angle + Math.PI / 2);
+        ctx.fillText(text[i], 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    drawArcText("DIGITAL BISNIS", 176, -Math.PI * 0.82, -Math.PI * 0.18, false);
+    drawArcText("SIRGAYO", 176, Math.PI * 0.72, Math.PI * 0.28, true);
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(76, 256, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(436, 256, 6, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 74px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('JB', 256, 260);
+
+    const pngUrl = c.toDataURL('image/png');
+    const appleIcon = document.createElement('link');
+    appleIcon.rel = 'apple-touch-icon';
+    appleIcon.href = pngUrl;
+    document.head.appendChild(appleIcon);
+
+    const dynamicManifest = {
+      name: "Jurnal Bisnis",
+      short_name: "Jurnal Bisnis",
       start_url: location.href.split('?')[0],
       display: "standalone",
       background_color: "#0f172a",
