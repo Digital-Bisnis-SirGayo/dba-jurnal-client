@@ -392,5 +392,45 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
   }
 </script>
+<script>
+  (function() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 170px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('DBA', 256, 240);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(110, 345, 292, 18);
+    const pngUrl = c.toDataURL('image/png');
+
+    const appleIcon = document.createElement('link');
+    appleIcon.rel = 'apple-touch-icon';
+    appleIcon.href = pngUrl;
+    document.head.appendChild(appleIcon);
+
+    const dynamicManifest = {
+      name: "DBA Jurnal Keuangan",
+      short_name: "DBA Jurnal",
+      start_url: location.href.split('?')[0],
+      display: "standalone",
+      background_color: "#0f172a",
+      theme_color: "#1e3a8a",
+      icons: [
+        { src: pngUrl, sizes: "192x192", type: "image/png" },
+        { src: pngUrl, sizes: "512x512", type: "image/png" }
+      ]
+    };
+    const linkEl = document.querySelector('link[rel="manifest"]');
+    if (linkEl) {
+      linkEl.href = URL.createObjectURL(new Blob([JSON.stringify(dynamicManifest)], { type: 'application/json' }));
+    }
+  })();
+</script>
+
 </body>
 </html>
