@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DBA Jurnal Keuangan</title>
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.json">
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --primary: #2563eb; --accent: #10b981; --danger: #ef4444;
+      --text: #f8fafc; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; padding-bottom: 60px; }
+    .container { max-width: 540px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .header h1 { font-size: 18px; margin: 0; color: #fff; }
+    .status-bar { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .dot.offline { background: var(--danger); }
+    .btn-icon { background: var(--card); border: 1px solid var(--border); color: #fff; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .tab { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 6px 12px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .sum-box { background: var(--bg); padding: 8px; border-radius: 8px; }
+    .sum-box small { font-size: 11px; color: var(--muted); display: block; }
+    .sum-box strong { font-size: 13px; margin-top: 2px; display: block; }
+    .in { color: var(--accent); } .out { color: var(--danger); }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    input, select { width: 100%; background: var(--bg); border: 1px solid var(--border); color: #fff; padding: 10px; border-radius: 8px; font-size: 14px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+    .type-btn { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); font-weight: 600; cursor: pointer; text-align: center; }
+    .type-btn.active.out { background: rgba(239,68,68,0.2); border-color: var(--danger); color: #fca5a5; }
+    .type-btn.active.in { background: rgba(16,185,129,0.2); border-color: var(--accent); color: #6ee7b7; }
+    .btn-main { width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; font-size: 14px; margin-top: 12px; cursor: pointer; }
+    .btn-voice { width: 100%; padding: 10px; background: #0f766e; color: #fff; border: none; border-radius: 8px; font-size: 13px; margin-top: 6px; cursor: pointer; }
+    .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .tx-item:last-child { border-bottom: none; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); padding: 16px; z-index: 50; overflow-y: auto; }
+    .modal.open { display: block; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>DBA Jurnal Keuangan</h1>
+      <div class="status-bar"><span id="netDot" class="dot"></span><span id="netText">Siap Offline</span></div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn-icon" onclick="syncCloud()">🔄 Sync (<span id="unsyncedCount">0</span>)</button>
+      <button class="btn-icon" onclick="openSettings()">⚙️</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="unitTabs" class="tabs"></div>
+    <div id="subProyekFilterWrap" class="hidden" style="margin-bottom:10px;">
+      <select id="filterSubProyek" onchange="renderAll()"></select>
+    </div>
+    <div class="summary-grid">
+      <div class="sum-box"><small>Pemasukan (+)</small><strong id="totIn" class="in">Rp 0</strong></div>
+      <div class="sum-box"><small>Pengeluaran (-)</small><strong id="totOut" class="out">Rp 0</strong></div>
+      <div class="sum-box"><small>Saldo Bersih</small><strong id="totBal">Rp 0</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong style="font-size:14px;">📝 Catat Transaksi</strong>
+    <div class="row">
+      <div><label>1. Tanggal</label><input type="date" id="tgl"></div>
+      <div>
+        <label>Jenis</label>
+        <div class="type-toggle">
+          <div id="btnKeluar" class="type-btn active out" onclick="setJenis('Keluar')">Keluar (-)</div>
+          <div id="btnMasuk" class="type-btn" onclick="setJenis('Masuk')">Masuk (+)</div>
+        </div>
+      </div>
+    </div>
+
+    <label>2. Unit Usaha</label>
+    <select id="unitSelect" onchange="toggleSubProyekInput()"></select>
+
+    <div id="subProyekInputWrap" class="hidden">
+      <label>Nama Sub-Proyek (Ketik baru atau pilih saran)</label>
+      <input type="text" id="subProyekInput" list="subProyekDatalist" placeholder="Misal: Renovasi Rumah A / Proyek B">
+      <datalist id="subProyekDatalist"></datalist>
+    </div>
+
+    <label>3. Ketik / Suara Pintar (Otomatis ekstrak nominal)</label>
+    <div style="display:flex;gap:6px;">
+      <input type="text" id="smartText" placeholder="Contoh: Beli bahan 150rb">
+      <button class="btn-icon" onclick="parseSmartText()">Proses</button>
+    </div>
+    <button type="button" id="btnVoice" class="btn-voice" onclick="startVoice()">🎙 Tekan & Ucapkan Transaksi</button>
+
+    <div class="row">
+      <div><label>4. Nominal (Rp)</label><input type="number" id="nominal" placeholder="0"></div>
+      <div><label>5. Kategori</label>
+        <select id="kategori">
+          <option>Penjualan / Pendapatan</option>
+          <option>Pendapatan Proyek / Jasa</option>
+          <option>Pembelian Bahan / Stok</option>
+          <option>Upah & Gaji</option>
+          <option>Operasional & Listrik</option>
+          <option>Transportasi & BBM</option>
+          <option>Aset & Peralatan</option>
+          <option>Modal / Prive / Hutang</option>
+          <option>Pengeluaran Pribadi</option>
+        </select>
+      </div>
+    </div>
+    <label>6. Keterangan Detail</label>
+    <input type="text" id="keterangan" placeholder="Catatan tambahan...">
+    <button class="btn-main" onclick="saveTx()">💾 Simpan Transaksi</button>
+  </div>
+
+  <div class="card">
+    <strong style="font-size:14px;">📋 Riwayat Transaksi (Maks. 100 Terbaru)</strong>
+    <div id="txList" style="margin-top:8px;"></div>
+  </div>
+</div>
+<div id="settingsModal" class="modal">
+  <div class="card">
+    <strong style="font-size:15px;">⚙️ Pengaturan Klien & BYOD Cloud</strong>
+    <label>1. Kustomisasi Nama 5 Unit Usaha (Unit ke-5 mendukung Sub-Proyek)</label>
+    <div id="unitInputs" style="display:grid;gap:6px;margin-top:4px;"></div>
+
+    <label style="margin-top:14px;">2. URL Google Apps Script Web App (BYOD Drive Klien)</label>
+    <input type="text" id="gasUrl" placeholder="Tempel URL Web App Google Sheets Anda...">
+
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn-main" style="margin-top:0;" onclick="saveSettings()">Simpan Pengaturan</button>
+      <button class="btn-icon" onclick="exportCSV()">📥 CSV</button>
+      <button class="btn-icon" onclick="closeSettings()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_UNITS = ["Pribadi", "Toko Utama", "Cabang", "Online", "Proyek"];
+  let units = JSON.parse(localStorage.getItem('dba_units')) || [...DEFAULT_UNITS];
+  let txs = JSON.parse(localStorage.getItem('dba_txs')) || [];
+  let gasUrl = localStorage.getItem('dba_gas_url') || "";
+  let activeTab = "Semua";
+  let currentJenis = "Keluar";
+
+  document.getElementById('tgl').valueAsDate = new Date();
+
+  function updateNet() {
+    const on = navigator.onLine;
+    document.getElementById('netDot').className = on ? 'dot' : 'dot offline';
+    document.getElementById('netText').textContent = on ? 'Online (Siap Sync)' : 'Mode Offline (Tersimpan Lokal)';
+  }
+  window.addEventListener('online', updateNet);
+  window.addEventListener('offline', updateNet);
+  updateNet();
+
+  function setJenis(j) {
+    currentJenis = j;
+    document.getElementById('btnKeluar').className = j === 'Keluar' ? 'type-btn active out' : 'type-btn';
+    document.getElementById('btnMasuk').className = j === 'Masuk' ? 'type-btn active in' : 'type-btn';
+  }
+
+  function renderUnitControls() {
+    const tabsEl = document.getElementById('unitTabs');
+    const selEl = document.getElementById('unitSelect');
+    const prevSel = selEl.value;
+
+    tabsEl.innerHTML = `<div class="tab ${activeTab === 'Semua' ? 'active' : ''}" onclick="selectTab('Semua')">Semua Unit</div>` +
+      units.map(u => `<div class="tab ${activeTab === u ? 'active' : ''}" onclick="selectTab('${u.replace(/'/g, "\\'")}')">${u}</div>`).join('');
+
+    selEl.innerHTML = units.map(u => `<option value="${u}">${u}</option>`).join('');
+    if (units.includes(prevSel)) selEl.value = prevSel;
+    toggleSubProyekInput();
+    updateSubProyekLists();
+  }
+
+  function selectTab(tab) {
+    activeTab = tab;
+    const isProyek = (tab === units[4]);
+    document.getElementById('subProyekFilterWrap').className = isProyek ? '' : 'hidden';
+    renderAll();
+  }
+
+  function toggleSubProyekInput() {
+    const isProyek = (document.getElementById('unitSelect').value === units[4]);
+    document.getElementById('subProyekInputWrap').className = isProyek ? '' : 'hidden';
+  }
+
+  function updateSubProyekLists() {
+    const proyekUnit = units[4];
+    const subs = [...new Set(txs.filter(t => t.entitas.startsWith(proyekUnit + ' - ')).map(t => t.entitas.replace(proyekUnit + ' - ', '')))];
+    document.getElementById('subProyekDatalist').innerHTML = subs.map(s => `<option value="${s}">`).join('');
+    const filterEl = document.getElementById('filterSubProyek');
+    const curFilter = filterEl.value;
+    filterEl.innerHTML = `<option value="ALL">Semua Sub-Proyek (${proyekUnit})</option>` +
+      subs.map(s => `<option value="${s}">${s}</option>`).join('');
+    if (subs.includes(curFilter)) filterEl.value = curFilter;
+  }
+
+  function parseSmartText() {
+    const raw = document.getElementById('smartText').value.trim();
+    if (!raw) return;
+    let text = raw.toLowerCase();
+    let nom = 0;
+    const match = text.match(/(\d+(?:[.,]\d+)?)\s*(jt|juta|rb|ribu|k)?/);
+    if (match) {
+      let val = parseFloat(match[1].replace(',', '.'));
+      const mult = match[2];
+      if (mult === 'jt' || mult === 'juta') val *= 1000000;
+      else if (mult === 'rb' || mult === 'ribu' || mult === 'k') val *= 1000;
+      nom = Math.round(val);
+    }
+    if (nom > 0) document.getElementById('nominal').value = nom;
+    document.getElementById('keterangan').value = raw;
+    if (text.includes('terima') || text.includes('jual') || text.includes('masuk') || text.includes('dp') || text.includes('lunas')) {
+      setJenis('Masuk');
+    }
+  }
+
+  function startVoice() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return alert("Browser tidak mendukung input suara.");
+    const rec = new SR();
+    rec.lang = 'id-ID';
+    const btn = document.getElementById('btnVoice');
+    btn.textContent = "🎙 Mendengarkan...";
+    rec.onresult = (e) => {
+      document.getElementById('smartText').value = e.results[0][0].transcript;
+      parseSmartText();
+    };
+    rec.onend = () => { btn.textContent = "🎙 Tekan & Ucapkan Transaksi"; };
+    rec.start();
+  }
+  function saveTx() {
+    const tgl = document.getElementById('tgl').value;
+    let entitas = document.getElementById('unitSelect').value;
+    const sub = document.getElementById('subProyekInput').value.trim();
+    if (entitas === units[4] && sub) {
+      entitas = `${entitas} - ${sub}`;
+    }
+    const nominal = Number(document.getElementById('nominal').value);
+    const kategori = document.getElementById('kategori').value;
+    const keterangan = document.getElementById('keterangan').value.trim() || kategori;
+
+    if (!tgl || nominal <= 0) return alert("Tanggal dan nominal wajib diisi!");
+
+    txs.unshift({
+      id: 'TX-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      tanggal: tgl, entitas, jenis: currentJenis, kategori, keterangan, nominal, synced: false
+    });
+    localStorage.setItem('dba_txs', JSON.stringify(txs));
+    document.getElementById('smartText').value = '';
+    document.getElementById('nominal').value = '';
+    document.getElementById('keterangan').value = '';
+    renderAll();
+    if (navigator.onLine && gasUrl) syncCloud(true);
+  }
+
+  function deleteTx(id) {
+    if (!confirm("Hapus transaksi ini dari perangkat?")) return;
+    txs = txs.filter(t => t.id !== id);
+    localStorage.setItem('dba_txs', JSON.stringify(txs));
+    renderAll();
+  }
+
+  function renderAll() {
+    renderUnitControls();
+    const proyekUnit = units[4];
+    const subFilter = document.getElementById('filterSubProyek').value;
+
+    const filtered = txs.filter(t => {
+      if (activeTab === 'Semua') return true;
+      if (activeTab === proyekUnit) {
+        if (subFilter && subFilter !== 'ALL') return t.entitas === `${proyekUnit} - ${subFilter}`;
+        return t.entitas === proyekUnit || t.entitas.startsWith(proyekUnit + ' - ');
+      }
+      return t.entitas === activeTab;
+    });
+
+    let totIn = 0, totOut = 0;
+    filtered.forEach(t => {
+      if (t.jenis === 'Masuk') totIn += t.nominal;
+      else totOut += t.nominal;
+    });
+
+    const fmt = n => 'Rp ' + n.toLocaleString('id-ID');
+    document.getElementById('totIn').textContent = fmt(totIn);
+    document.getElementById('totOut').textContent = fmt(totOut);
+    document.getElementById('totBal').textContent = fmt(totIn - totOut);
+    document.getElementById('unsyncedCount').textContent = txs.filter(t => !t.synced).length;
+
+    const listEl = document.getElementById('txList');
+    const shown = filtered.slice(0, 100);
+    listEl.innerHTML = shown.length ? shown.map(t => `
+      <div class="tx-item">
+        <div>
+          <div style="font-size:13px;font-weight:600;">${t.keterangan}</div>
+          <div style="font-size:11px;color:var(--muted);">${t.tanggal} • ${t.entitas} • ${t.synced ? '☁️' : '📱'}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="${t.jenis === 'Masuk' ? 'in' : 'out'}" style="font-weight:600;font-size:13px;">
+            ${t.jenis === 'Masuk' ? '+' : '-'} ${fmt(t.nominal)}
+          </div>
+          <button onclick="deleteTx('${t.id}')" style="background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;">Hapus</button>
+        </div>
+      </div>
+    `).join('') : '<div style="font-size:12px;color:var(--muted);text-align:center;padding:12px;">Belum ada transaksi.</div>';
+  }
+
+  async function syncCloud(silent = false) {
+    if (!gasUrl) {
+      if (!silent) alert("Tempel dulu URL Web App Google Sheets Anda di menu Pengaturan (⚙️).");
+      return;
+    }
+    const unsynced = txs.filter(t => !t.synced);
+    if (!unsynced.length) {
+      if (!silent) alert("Semua data sudah tersinkron ke Google Drive Anda.");
+      return;
+    }
+    try {
+      const res = await fetch(gasUrl, {
+        method: 'POST',
+        body: JSON.stringify({ data: unsynced })
+      });
+      const json = await res.json();
+      if (json.status === 'success') {
+        txs = txs.map(t => ({ ...t, synced: true }));
+        localStorage.setItem('dba_txs', JSON.stringify(txs));
+        renderAll();
+        if (!silent) alert(`Berhasil sinkron ${json.added} data baru ke Google Sheets!`);
+      }
+    } catch (e) {
+      if (!silent) alert("Gagal terhubung ke cloud. Data tetap aman tersimpan di HP.");
+    }
+  }
+
+  function openSettings() {
+    document.getElementById('gasUrl').value = gasUrl;
+    document.getElementById('unitInputs').innerHTML = units.map((u, i) => `
+      <input type="text" id="u_in_${i}" value="${u}" placeholder="Unit ${i + 1}">
+    `).join('');
+    document.getElementById('settingsModal').className = 'modal open';
+  }
+
+  function closeSettings() {
+    document.getElementById('settingsModal').className = 'modal';
+  }
+
+  function saveSettings() {
+    const newUnits = units.map((_, i) => document.getElementById(`u_in_${i}`).value.trim() || DEFAULT_UNITS[i]);
+    const oldProyek = units[4];
+    const newProyek = newUnits[4];
+    if (oldProyek !== newProyek) {
+      txs = txs.map(t => {
+        if (t.entitas === oldProyek) return { ...t, entitas: newProyek };
+        if (t.entitas.startsWith(oldProyek + ' - ')) return { ...t, entitas: t.entitas.replace(oldProyek + ' - ', newProyek + ' - ') };
+        return t;
+      });
+      localStorage.setItem('dba_txs', JSON.stringify(txs));
+    }
+    units = newUnits;
+    localStorage.setItem('dba_units', JSON.stringify(units));
+    gasUrl = document.getElementById('gasUrl').value.trim();
+    localStorage.setItem('dba_gas_url', gasUrl);
+    activeTab = "Semua";
+    closeSettings();
+    renderAll();
+  }
+
+  function exportCSV() {
+    const rows = [["ID", "Tanggal", "Entitas", "Jenis", "Kategori", "Keterangan", "Nominal"]];
+    txs.forEach(t => rows.push([t.id, t.tanggal, `"${t.entitas}"`, t.jenis, `"${t.kategori}"`, `"${t.keterangan}"`, t.nominal]));
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `DBA_Jurnal_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  }
+
+  renderAll();
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+  }
+</script>
+</body>
+</html>
