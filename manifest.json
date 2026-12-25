@@ -1,7 +1,7 @@
 {
-  "name": "DBA Jurnal Keuangan",
-  "short_name": "DBA Jurnal",
-  "description": "Aplikasi pencatatan transaksi keuangan harian offline-first (BYOD Cloud)",
+  "name": "Jurnal Bisnis",
+  "short_name": "Jurnal Bisnis",
+  "description": "Aplikasi pencatatan transaksi keuangan harian offline-first Digital Bisnis SirGayo",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
